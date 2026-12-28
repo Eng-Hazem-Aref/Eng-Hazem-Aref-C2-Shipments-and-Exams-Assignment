@@ -62,7 +62,7 @@ while (true)
     break;
 }
 
-// Task 10 - Validate the exam duration.
+// Task 10 - Validate the duration.
 int examDurationMinutes;
 
 while (true)
@@ -84,7 +84,7 @@ while (true)
     Console.WriteLine("Invalid duration.");
 }
 
-// Convert the exam times to UTC and calculate the login window.
+// Calculate official exam times and login window.
 DateTime examStartUtc =
     TimeZoneInfo.ConvertTimeToUtc(examStartGermany, germanyTimeZone);
 
@@ -97,7 +97,7 @@ DateTime examEndGermany =
 DateTime loginOpensUtc = examStartUtc.AddMinutes(-30);
 DateTime loginClosesUtc = examStartUtc.AddMinutes(15);
 
-// Task 10 - Print the official times.
+// Print the official times.
 StringBuilder examTimesBuilder = new StringBuilder();
 
 examTimesBuilder.AppendLine(
@@ -167,4 +167,230 @@ while (true)
     }
 
     Console.WriteLine("Invalid answer key. Use the letters A to D only.");
+}
+
+// Task 12 - Clean the candidate name.
+// The candidate must have at least two words.
+string candidateName;
+
+while (true)
+{
+    Console.Write("Candidate full name: ");
+    string enteredName = (Console.ReadLine() ?? "").Trim();
+
+    StringBuilder cleanCandidateNameBuilder = new StringBuilder();
+    bool isValidName = true;
+    bool previousWasSpace = true;
+    bool firstLetterInWord = true;
+    int wordCount = 0;
+
+    for (int i = 0; i < enteredName.Length; i++)
+    {
+        char currentCharacter = enteredName[i];
+
+        if (currentCharacter == ' ')
+        {
+            if (!previousWasSpace && cleanCandidateNameBuilder.Length > 0)
+            {
+                cleanCandidateNameBuilder.Append(' ');
+                previousWasSpace = true;
+                firstLetterInWord = true;
+            }
+        }
+        else if (char.IsLetter(currentCharacter))
+        {
+            if (firstLetterInWord)
+            {
+                cleanCandidateNameBuilder.Append(
+                    char.ToUpperInvariant(currentCharacter));
+
+                wordCount++;
+                firstLetterInWord = false;
+            }
+            else
+            {
+                cleanCandidateNameBuilder.Append(
+                    char.ToLowerInvariant(currentCharacter));
+            }
+
+            previousWasSpace = false;
+        }
+        else
+        {
+            isValidName = false;
+            break;
+        }
+    }
+
+    if (isValidName
+        && cleanCandidateNameBuilder.Length > 0
+        && wordCount >= 2)
+    {
+        candidateName = cleanCandidateNameBuilder.ToString();
+        break;
+    }
+
+    Console.WriteLine(
+        "Invalid name. Enter first and last name, letters only.");
+}
+
+// Task 12 - Select the candidate location.
+string candidateLocation;
+string candidateTimeZoneId;
+
+while (true)
+{
+    Console.Write(
+        "Location (1 Germany, 2 Egypt, 3 UAE, 4 New York): ");
+
+    string enteredLocation = (Console.ReadLine() ?? "").Trim();
+
+    if (enteredLocation == "1")
+    {
+        candidateLocation = "Germany";
+        candidateTimeZoneId = "Europe/Berlin";
+        break;
+    }
+
+    if (enteredLocation == "2")
+    {
+        candidateLocation = "Egypt";
+        candidateTimeZoneId = "Africa/Cairo";
+        break;
+    }
+
+    if (enteredLocation == "3")
+    {
+        candidateLocation = "UAE";
+        candidateTimeZoneId = "Asia/Dubai";
+        break;
+    }
+
+    if (enteredLocation == "4")
+    {
+        candidateLocation = "New York";
+        candidateTimeZoneId = "America/New_York";
+        break;
+    }
+
+    Console.WriteLine("Invalid location. Enter a number from 1 to 4.");
+}
+
+TimeZoneInfo candidateTimeZone =
+    TimeZoneInfo.FindSystemTimeZoneById(candidateTimeZoneId);
+
+// Show the exam start and end in the candidate's local time.
+DateTimeOffset examStartForCandidate =
+    TimeZoneInfo.ConvertTime(
+        new DateTimeOffset(examStartUtc),
+        candidateTimeZone);
+
+DateTimeOffset examEndForCandidate =
+    TimeZoneInfo.ConvertTime(
+        new DateTimeOffset(examEndUtc),
+        candidateTimeZone);
+
+Console.WriteLine(
+    "Local exam start: "
+    + examStartForCandidate.ToString(
+        "yyyy-MM-dd HH:mm zzz", CultureInfo.InvariantCulture));
+
+Console.WriteLine(
+    "Local exam end  : "
+    + examEndForCandidate.ToString(
+        "yyyy-MM-dd HH:mm zzz", CultureInfo.InvariantCulture));
+
+// Task 13 - Check the candidate login time.
+bool candidateAccepted = false;
+DateTime candidateLoginUtc = DateTime.MinValue;
+DateTime candidateStartUtc = examStartUtc;
+int availableExamMinutes = 0;
+
+while (true)
+{
+    Console.Write("Local login time (yyyy-MM-dd HH:mm): ");
+    string enteredLoginTime = (Console.ReadLine() ?? "").Trim();
+
+    bool hasValidLoginTime = DateTime.TryParseExact(
+        enteredLoginTime,
+        "yyyy-MM-dd HH:mm",
+        CultureInfo.InvariantCulture,
+        DateTimeStyles.None,
+        out DateTime parsedLoginLocalTime);
+
+    if (!hasValidLoginTime)
+    {
+        Console.WriteLine("Invalid date or time.");
+        continue;
+    }
+
+    if (candidateTimeZone.IsInvalidTime(parsedLoginLocalTime))
+    {
+        Console.WriteLine("This time does not exist. Enter another time.");
+        continue;
+    }
+
+    if (candidateTimeZone.IsAmbiguousTime(parsedLoginLocalTime))
+    {
+        Console.WriteLine("This time happens twice. Enter another time.");
+        continue;
+    }
+
+    DateTime parsedLoginUtc =
+        TimeZoneInfo.ConvertTimeToUtc(
+            parsedLoginLocalTime,
+            candidateTimeZone);
+
+    if (parsedLoginUtc < loginOpensUtc)
+    {
+        Console.WriteLine("Rejected: too early");
+        break;
+    }
+
+    if (parsedLoginUtc > loginClosesUtc
+        || parsedLoginUtc > examEndUtc)
+    {
+        Console.WriteLine("Rejected: too late");
+        break;
+    }
+
+    candidateAccepted = true;
+    candidateLoginUtc = parsedLoginUtc;
+
+    if (parsedLoginUtc < examStartUtc)
+    {
+        int waitMinutes =
+            (int)(examStartUtc - parsedLoginUtc).TotalMinutes;
+
+        Console.WriteLine(
+            "Accepted, wait " + waitMinutes + " minutes");
+
+        // Early login does not start the candidate's exam clock.
+        candidateStartUtc = examStartUtc;
+        availableExamMinutes = examDurationMinutes;
+    }
+    else if (parsedLoginUtc == examStartUtc)
+    {
+        Console.WriteLine("Accepted on time");
+
+        candidateStartUtc = examStartUtc;
+        availableExamMinutes = examDurationMinutes;
+    }
+    else
+    {
+        int lateMinutes =
+            (int)(parsedLoginUtc - examStartUtc).TotalMinutes;
+
+        Console.WriteLine(
+            "Accepted late by " + lateMinutes + " minutes");
+
+        candidateStartUtc = parsedLoginUtc;
+        availableExamMinutes =
+            (int)(examEndUtc - parsedLoginUtc).TotalMinutes;
+    }
+
+    Console.WriteLine(
+        "Available exam time: " + availableExamMinutes + " minutes");
+
+    break;
 }
