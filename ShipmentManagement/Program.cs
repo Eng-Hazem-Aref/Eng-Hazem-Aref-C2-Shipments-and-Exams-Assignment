@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
 
-// Task 01 - Validate the shipment reference.
 string reference;
 
 while (true)
@@ -31,7 +30,6 @@ while (true)
     Console.WriteLine("Invalid reference. Use SH- and 4 digits.");
 }
 
-// Task 02 - Clean and validate the customer name.
 string customerName;
 
 while (true)
@@ -87,7 +85,6 @@ while (true)
     Console.WriteLine("Invalid name. Use letters and spaces only.");
 }
 
-// Task 03 - Select the origin center.
 string origin;
 string originTimeZoneId;
 
@@ -120,13 +117,13 @@ while (true)
     Console.WriteLine("Unknown center. Enter Berlin, Cairo or Dubai.");
 }
 
-// Task 03 - Select a different destination center.
 string destination;
 
 while (true)
 {
     Console.Write("Destination (Berlin, Cairo or Dubai): ");
-    string enteredDestination = (Console.ReadLine() ?? "").Trim().ToLowerInvariant();
+    string enteredDestination =
+        (Console.ReadLine() ?? "").Trim().ToLowerInvariant();
 
     if (enteredDestination == "berlin")
     {
@@ -155,13 +152,13 @@ while (true)
     break;
 }
 
-// Task 03 - Select the shipment category.
 string category;
 
 while (true)
 {
     Console.Write("Category (Express, Standard or Heavy Cargo): ");
-    string enteredCategory = (Console.ReadLine() ?? "").Trim().ToLowerInvariant();
+    string enteredCategory =
+        (Console.ReadLine() ?? "").Trim().ToLowerInvariant();
 
     if (enteredCategory == "express")
     {
@@ -184,7 +181,6 @@ while (true)
     Console.WriteLine("Unknown category.");
 }
 
-// Task 04 - Validate the local registration date and time.
 TimeZoneInfo originTimeZone =
     TimeZoneInfo.FindSystemTimeZoneById(originTimeZoneId);
 
@@ -227,4 +223,234 @@ while (true)
 
     registrationLocalTime = parsedRegistrationTime;
     break;
+}
+
+TimeSpan openingTime;
+TimeSpan cutoffTime;
+
+if (origin == "Berlin")
+{
+    openingTime = new TimeSpan(8, 0, 0);
+    cutoffTime = new TimeSpan(15, 0, 0);
+}
+else if (origin == "Cairo")
+{
+    openingTime = new TimeSpan(9, 0, 0);
+    cutoffTime = new TimeSpan(14, 0, 0);
+}
+else
+{
+    openingTime = new TimeSpan(8, 0, 0);
+    cutoffTime = new TimeSpan(16, 0, 0);
+}
+
+DateTime dispatchLocalTime;
+
+if (IsWorkingDay(origin, registrationLocalTime.DayOfWeek)
+    && registrationLocalTime.TimeOfDay < openingTime)
+{
+    dispatchLocalTime = registrationLocalTime.Date + openingTime;
+}
+else if (IsWorkingDay(origin, registrationLocalTime.DayOfWeek)
+         && registrationLocalTime.TimeOfDay <= cutoffTime)
+{
+    dispatchLocalTime = registrationLocalTime;
+}
+else
+{
+    DateTime nextDispatchDate =
+        GetNextWorkingDate(origin, registrationLocalTime.Date);
+
+    dispatchLocalTime = nextDispatchDate + openingTime;
+}
+
+DateTime dispatchUtc =
+    TimeZoneInfo.ConvertTimeToUtc(dispatchLocalTime, originTimeZone);
+
+string destinationTimeZoneId;
+
+if (destination == "Berlin")
+{
+    destinationTimeZoneId = "Europe/Berlin";
+}
+else if (destination == "Cairo")
+{
+    destinationTimeZoneId = "Africa/Cairo";
+}
+else
+{
+    destinationTimeZoneId = "Asia/Dubai";
+}
+
+TimeZoneInfo destinationTimeZone =
+    TimeZoneInfo.FindSystemTimeZoneById(destinationTimeZoneId);
+
+DateTime destinationDispatchLocalTime =
+    TimeZoneInfo.ConvertTimeFromUtc(dispatchUtc, destinationTimeZone);
+
+int deliveryWorkingDays;
+
+if (category == "Express")
+{
+    deliveryWorkingDays = 1;
+}
+else if (category == "Standard")
+{
+    deliveryWorkingDays = 3;
+}
+else
+{
+    deliveryWorkingDays = 5;
+}
+
+TimeSpan destinationClosingTime;
+
+if (destination == "Berlin")
+{
+    destinationClosingTime = new TimeSpan(17, 0, 0);
+}
+else if (destination == "Cairo")
+{
+    destinationClosingTime = new TimeSpan(16, 0, 0);
+}
+else
+{
+    destinationClosingTime = new TimeSpan(18, 0, 0);
+}
+
+DateTime deadlineDate = destinationDispatchLocalTime.Date;
+int countedWorkingDays = 0;
+
+while (countedWorkingDays < deliveryWorkingDays)
+{
+    deadlineDate = deadlineDate.AddDays(1);
+
+    if (IsWorkingDay(destination, deadlineDate.DayOfWeek))
+    {
+        countedWorkingDays++;
+    }
+}
+
+DateTime deadlineLocalTime = deadlineDate + destinationClosingTime;
+
+DateTime deadlineUtc =
+    TimeZoneInfo.ConvertTimeToUtc(deadlineLocalTime, destinationTimeZone);
+
+string deliveryAnswer;
+
+while (true)
+{
+    Console.Write("Delivered? (Y/N): ");
+    deliveryAnswer = (Console.ReadLine() ?? "").Trim().ToUpperInvariant();
+
+    if (deliveryAnswer == "Y" || deliveryAnswer == "N")
+    {
+        break;
+    }
+
+    Console.WriteLine("Invalid input. Enter Y or N.");
+}
+
+bool isDelivered = deliveryAnswer == "Y";
+DateTime deliveryLocalTime = DateTime.MinValue;
+DateTime deliveryUtc = DateTime.MinValue;
+TimeSpan tripTime = TimeSpan.Zero;
+
+DateTime currentTimeUtc =
+    new DateTime(2026, 12, 24, 15, 0, 0, DateTimeKind.Utc);
+
+if (isDelivered)
+{
+    while (true)
+    {
+        Console.Write("Actual delivery (yyyy-MM-dd HH:mm): ");
+        string enteredDeliveryTime = (Console.ReadLine() ?? "").Trim();
+
+        bool hasValidDeliveryTime = DateTime.TryParseExact(
+            enteredDeliveryTime,
+            "yyyy-MM-dd HH:mm",
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out DateTime parsedDeliveryLocalTime);
+
+        if (!hasValidDeliveryTime
+            || destinationTimeZone.IsInvalidTime(parsedDeliveryLocalTime)
+            || destinationTimeZone.IsAmbiguousTime(parsedDeliveryLocalTime))
+        {
+            Console.WriteLine("Invalid date or time.");
+            continue;
+        }
+
+        DateTime parsedDeliveryUtc =
+            TimeZoneInfo.ConvertTimeToUtc(
+                parsedDeliveryLocalTime,
+                destinationTimeZone);
+
+        if (parsedDeliveryUtc < dispatchUtc
+            || parsedDeliveryUtc > currentTimeUtc)
+        {
+            Console.WriteLine("Delivery time is not possible.");
+            continue;
+        }
+
+        deliveryLocalTime = parsedDeliveryLocalTime;
+        deliveryUtc = parsedDeliveryUtc;
+        tripTime = deliveryUtc - dispatchUtc;
+        break;
+    }
+}
+
+string shipmentStatus;
+
+if (isDelivered)
+{
+    if (deliveryUtc <= deadlineUtc)
+    {
+        shipmentStatus = "Delivered on Time";
+    }
+    else
+    {
+        shipmentStatus = "Delivered Late";
+    }
+}
+else if (currentTimeUtc < dispatchUtc)
+{
+    shipmentStatus = "Scheduled";
+}
+else if (currentTimeUtc <= deadlineUtc)
+{
+    shipmentStatus = "In Transit";
+}
+else
+{
+    shipmentStatus = "Overdue";
+}
+
+bool IsWorkingDay(string center, DayOfWeek day)
+{
+    if (center == "Berlin")
+    {
+        return day != DayOfWeek.Saturday
+               && day != DayOfWeek.Sunday;
+    }
+
+    if (center == "Cairo")
+    {
+        return day != DayOfWeek.Friday
+               && day != DayOfWeek.Saturday;
+    }
+
+    return day != DayOfWeek.Sunday;
+}
+
+DateTime GetNextWorkingDate(string center, DateTime date)
+{
+    DateTime nextDate = date.AddDays(1);
+
+    while (!IsWorkingDay(center, nextDate.DayOfWeek))
+    {
+        nextDate = nextDate.AddDays(1);
+    }
+
+    return nextDate;
 }
