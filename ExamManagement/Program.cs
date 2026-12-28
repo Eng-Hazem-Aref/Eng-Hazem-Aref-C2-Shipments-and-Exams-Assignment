@@ -1,7 +1,6 @@
 ﻿using System.Globalization;
 using System.Text;
 
-// Task 10 - Read the exam title.
 string examTitle;
 
 while (true)
@@ -17,7 +16,6 @@ while (true)
     Console.WriteLine("Title cannot be empty.");
 }
 
-// Task 10 - Validate the exam date and time in Germany.
 TimeZoneInfo germanyTimeZone =
     TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
 
@@ -62,7 +60,6 @@ while (true)
     break;
 }
 
-// Task 10 - Validate the exam duration.
 int examDurationMinutes;
 
 while (true)
@@ -84,7 +81,6 @@ while (true)
     Console.WriteLine("Invalid duration.");
 }
 
-// Calculate official exam times and the login window.
 DateTime examStartUtc =
     TimeZoneInfo.ConvertTimeToUtc(examStartGermany, germanyTimeZone);
 
@@ -97,7 +93,6 @@ DateTime examEndGermany =
 DateTime loginOpensUtc = examStartUtc.AddMinutes(-30);
 DateTime loginClosesUtc = examStartUtc.AddMinutes(15);
 
-// Print the official exam times.
 StringBuilder examTimesBuilder = new StringBuilder();
 
 examTimesBuilder.AppendLine(
@@ -133,7 +128,6 @@ examTimesBuilder.AppendLine(
 
 Console.Write(examTimesBuilder.ToString());
 
-// Task 11 - Read and clean the answer key.
 string answerKey;
 
 while (true)
@@ -169,7 +163,6 @@ while (true)
     Console.WriteLine("Invalid answer key. Use the letters A to D only.");
 }
 
-// End-of-day data.
 StringBuilder dailyCandidateList = new StringBuilder();
 
 int candidateCount = 0;
@@ -185,12 +178,10 @@ double highestScore = 0;
 
 int certificateCounter = 1;
 
-// Process candidates until the user chooses N.
 while (true)
 {
     candidateCount++;
 
-    // Task 12 - Clean and validate the candidate name.
     string candidateName;
 
     while (true)
@@ -255,7 +246,6 @@ while (true)
             "Invalid name. Enter first and last name, letters only.");
     }
 
-    // Task 12 - Select the candidate location.
     string candidateLocation;
     string candidateTimeZoneId;
 
@@ -300,7 +290,6 @@ while (true)
     TimeZoneInfo candidateTimeZone =
         TimeZoneInfo.FindSystemTimeZoneById(candidateTimeZoneId);
 
-    // Task 12 - Show the exam in the candidate's local time.
     DateTimeOffset examStartForCandidate =
         TimeZoneInfo.ConvertTime(
             new DateTimeOffset(examStartUtc),
@@ -321,7 +310,6 @@ while (true)
         + examEndForCandidate.ToString(
             "yyyy-MM-dd HH:mm zzz", CultureInfo.InvariantCulture));
 
-    // Task 13 - Check the candidate login time.
     bool candidateAccepted = false;
     string loginDecision = "";
     DateTime candidateLoginUtc = DateTime.MinValue;
@@ -435,7 +423,6 @@ while (true)
     {
         acceptedCount++;
 
-        // Task 14 - Read and validate the submission time.
         bool submissionIsAllowed = false;
         DateTime submissionLocalTime = DateTime.MinValue;
         DateTime submissionUtc = DateTime.MinValue;
@@ -504,7 +491,6 @@ while (true)
         }
         else
         {
-            // Task 14 - Read and validate the candidate answers.
             string candidateAnswers;
 
             while (true)
@@ -544,7 +530,6 @@ while (true)
                     "Invalid answers. Use A to D, or - for a blank.");
             }
 
-            // Task 15 - Mark answers and calculate score and grade.
             StringBuilder markingBuilder = new StringBuilder();
             int correctAnswerCount = 0;
 
@@ -597,7 +582,6 @@ while (true)
             string scoreText =
                 score.ToString("F2", CultureInfo.InvariantCulture);
 
-            // Task 16 - Build and print the candidate result.
             StringBuilder resultBuilder = new StringBuilder();
 
             resultBuilder.AppendLine("========================================");
@@ -651,7 +635,6 @@ while (true)
             {
                 passedCount++;
 
-                // Task 17 - Create a certificate for a passing candidate.
                 char firstInitial = candidateName[0];
                 char lastInitial = candidateName[0];
 
@@ -730,7 +713,6 @@ while (true)
 
     dailyCandidateList.AppendLine(candidateSummaryLine);
 
-    // Ask whether to process another candidate.
     string processAnotherCandidate;
 
     while (true)
@@ -754,7 +736,6 @@ while (true)
     }
 }
 
-// Task 18 - Print the end-of-day candidate list and totals.
 StringBuilder endOfDayBuilder = new StringBuilder();
 
 endOfDayBuilder.AppendLine("CANDIDATES TODAY: " + candidateCount);
